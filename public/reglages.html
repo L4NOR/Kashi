@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://accounts.spotify.com https://api.spotify.com; font-src 'self'; frame-src 'none'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Réglages de Kashi</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="reglages.css">
+  <script type="module" src="reglages.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <canvas id="bgCanvas" class="bg-canvas"></canvas>
+    <div class="bg-light"></div>
+    <div class="bg-grain"></div>
+  </div>
+
+  <main class="wrap">
+    <header class="hero">
+      <a class="wordmark" href="./">Kashi</a>
+      <h1>Réglages</h1>
+      <p class="lede">Ils restent dans ce navigateur, sur cet appareil.</p>
+      <div class="hero-actions">
+        <a class="btn" href="./">Retour aux paroles</a>
+        <button id="installBtn" class="btn ghost" type="button" hidden>Installer l’appli</button>
+        <a class="btn ghost" href="diagnostic.html">Diagnostic</a>
+      </div>
+      <p id="installHint" class="fine" hidden></p>
+    </header>
+
+    <section class="block">
+      <h2>Spotify</h2>
+      <div class="subsection first">
+        <div class="sub-head">
+          <h3>Compte Spotify</h3>
+          <span id="apiStatus" class="api-status">Non connecté</span>
+        </div>
+        <p>Kashi lit le titre en cours sur ton compte, quel que soit l’appareil : appli de bureau, téléphone, lecteur web, enceinte. Il faut une app gratuite sur le tableau de bord développeur Spotify, dont le propriétaire a Spotify Premium.</p>
+        <ol class="steps">
+          <li>
+            Ouvre le <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">tableau de bord développeur Spotify</a> et clique sur <b>Create app</b>. Nom et description libres, coche <b>Web API</b>.
+          </li>
+          <li>
+            Dans <b>Redirect URIs</b>, colle exactement cette adresse :
+            <div class="copy">
+              <code id="redirectUri">…</code>
+              <button id="copyRedirect" class="btn ghost small" type="button">Copier</button>
+            </div>
+          </li>
+          <li id="clientStep">
+            Enregistre l’app, puis colle son <b>Client ID</b> ici :
+            <div class="copy">
+              <input id="clientId" type="text" placeholder="Client ID, 32 caractères" spellcheck="false" autocomplete="off">
+              <button id="saveClient" class="btn ghost small" type="button">Enregistrer</button>
+            </div>
+            <p id="clientFixed" class="msg" hidden>Le Client ID est fixé dans le fichier config.js du site.</p>
+          </li>
+          <li>
+            <div class="api-actions">
+              <button id="connect" class="btn" type="button">Connecter Spotify</button>
+              <button id="test" class="btn ghost" type="button" hidden>Tester</button>
+              <button id="disconnect" class="btn ghost" type="button" hidden>Déconnecter</button>
+            </div>
+            <p id="apiMsg" class="msg" role="status"></p>
+          </li>
+        </ol>
+        <label class="row lecteur">
+          <span class="row-text"><b>Lecteur Spotify intégré</b><p>Kashi devient un appareil Spotify : choisis « Kashi » dans la liste des appareils de l’appli Spotify, ou clique sur le haut-parleur dans Kashi. La musique joue alors dans cet onglet et les paroles tombent pile au millième. Spotify Premium, ordinateur ou navigateur avec lecture protégée.</p></span>
+          <input type="checkbox" class="switch" data-setting="inAppPlayer">
+        </label>
+        <p class="fine">Pour un autre compte que celui du propriétaire de l’app, ajoute son adresse e-mail dans <b>Users and access</b> de l’app. Les boutons lecture, pause et suivant et le lecteur intégré demandent Spotify Premium ; si ton compte était connecté avant leur arrivée, clique sur <b>Reconnecter</b> pour les autoriser.</p>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Scène</h2>
+      <div class="row">
+        <div class="row-text"><b>Affichage</b><p>La scène : la pochette en grand, l’horloge et les paroles qui apparaissent mot par mot. La liste : toutes les paroles, qui défilent. Touche L pour passer de l’une à l’autre.</p></div>
+        <div class="seg" data-setting="view">
+          <button type="button" data-v="scene">Scène</button>
+          <button type="button" data-v="list">Liste</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text"><b>Style des paroles</b><p>Constellation : les mots reliés par des étoiles. Ligne : la ligne en grand, chaque mot sort du flou. Pluie : les mots tombent du ciel.</p></div>
+        <div class="seg" data-setting="sceneStyle">
+          <button type="button" data-v="constellation">Constellation</button>
+          <button type="button" data-v="clip">Ligne</button>
+          <button type="button" data-v="rain">Pluie</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text"><b>Sous-titres</b><p>Auto : la traduction française Genius si elle existe (anglaise pour les autres langues), sinon les romaji. Une traduction n’est affichée que si elle suit les lignes de l’original.</p></div>
+        <div class="seg" data-setting="sceneSub">
+          <button type="button" data-v="auto">Auto</button>
+          <button type="button" data-v="translation">Traduction</button>
+          <button type="button" data-v="romaji">Romaji</button>
+          <button type="button" data-v="off">Aucun</button>
+        </div>
+      </div>
+      <label class="row">
+        <span class="row-text"><b>Ligne suivante en filigrane</b><p>Discrète, sous le sous-titre, pour voir venir la suite.</p></span>
+        <input type="checkbox" class="switch" data-setting="sceneNext">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Nom de la partie</b><p>Refrain, Couplet, Pont… apparaît sous l’horloge quand la partie commence.</p></span>
+        <input type="checkbox" class="switch" data-setting="scenePart">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Clip en arrière-plan</b><p>Kashi cherche le clip de chaque titre sur YouTube (YouTube Music, plus celui indiqué par Genius) et le joue sans le son derrière les paroles, calé sur la musique. Touche <kbd>V</kbd> ; <kbd>Maj</kbd> + <kbd>V</kbd> pour choisir un autre clip. Le lecteur YouTube n’est chargé que si c’est allumé.</p></span>
+        <input type="checkbox" class="switch" data-setting="videoBg">
+      </label>
+      <div class="row">
+        <div class="row-text"><b>Paroles pendant le clip</b><p>Cinéma : le clip en grand et les paroles en sous-titres qui se remplissent au rythme de la voix, comme un karaoké. Ou le style habituel de la scène, par-dessus le clip.</p></div>
+        <div class="seg" data-setting="clipLyrics">
+          <button type="button" data-v="cinema">Cinéma</button>
+          <button type="button" data-v="scene">Style de la scène</button>
+        </div>
+      </div>
+      <label class="row">
+        <span class="row-text"><b>Horloge</b><p>L’heure et la date en grand, comme sur un écran verrouillé.</p></span>
+        <input type="checkbox" class="switch" data-setting="clock">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Garder l’écran allumé pendant la lecture</b><p>Pour laisser Kashi sur un écran à côté de toi sans qu’il se mette en veille.</p></span>
+        <input type="checkbox" class="switch" data-setting="keepAwake">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Liseré lumineux</b><p>Un trait de lumière autour de l’écran, aux couleurs de la pochette. Épaisseur, lueur et couleurs : bouton réglages de la scène.</p></span>
+        <input type="checkbox" class="switch" data-setting="edgeGlow">
+      </label>
+      <div class="row">
+        <div class="row-text"><b>Animation du liseré</b><p>Paroles : il s’illumine à chaque mot chanté. Son : il bat au rythme de ce que capte le micro (rien n’est enregistré ni envoyé).</p></div>
+        <div class="seg" data-setting="edgeAnim">
+          <button type="button" data-v="lyrics">Paroles</button>
+          <button type="button" data-v="sound">Son</button>
+          <button type="button" data-v="idle">Repos</button>
+          <button type="button" data-v="off">Aucune</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Apparence</h2>
+      <label class="row">
+        <span class="row-text"><b>Couleur de la pochette</b><p>La page prend la couleur de la pochette du titre en cours. Sinon, elle reste gris ardoise.</p></span>
+        <input type="checkbox" class="switch" data-setting="coverColor">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Fond animé</b><p>La pochette en grand qui tourne doucement, des formes à ses couleurs, une onde à chaque ligne chantée, du grain et un rai de lumière. Touche A dans la page des paroles.</p></span>
+        <input type="checkbox" class="switch" data-setting="bgAnimations">
+      </label>
+      <div class="row">
+        <div class="row-text"><b>Taille du texte</b><p id="fontLabel"></p></div>
+        <input id="fontScale" type="range" min="0.7" max="2" step="0.1" aria-label="Taille du texte">
+      </div>
+      <div class="sample" aria-hidden="true">
+        <span class="sample-line past">Une ligne déjà chantée</span>
+        <span class="sample-line now"><span class="ink">La ligne chantée en ce moment</span></span>
+        <span class="sample-line">La ligne qui arrive</span>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Paroles et synchro</h2>
+      <label class="row">
+        <span class="row-text"><b>Animer la ligne chantée</b><p>La ligne se remplit de blanc au rythme de la voix, grâce à de vrais timecodes alignés sur le texte Genius.</p></span>
+        <input type="checkbox" class="switch" data-setting="karaoke">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Suivre la ligne chantée</b><p>La page défile toute seule. Elle s’arrête quelques secondes quand tu fais défiler toi-même.</p></span>
+        <input type="checkbox" class="switch" data-setting="follow">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Timecodes LRCLIB</b><p>Base ouverte de paroles synchronisées, ligne par ligne et parfois mot à mot.</p></span>
+        <input type="checkbox" class="switch" data-setting="srcLrclib">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Timecodes NetEase Cloud Music</b><p>Très grand catalogue, fort sur la musique japonaise, coréenne et chinoise, souvent minuté mot à mot. Accès non officiel : il peut cesser de marcher sans prévenir.</p></span>
+        <input type="checkbox" class="switch" data-setting="srcNetease">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Synchro estimée quand il n’y a pas de timecodes</b><p>Répartit les lignes sur la durée du titre. Désactivée par défaut : synchroniser le titre toi-même une fois est plus juste.</p></span>
+        <input type="checkbox" class="switch" data-setting="estimatedSync">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Traduction française automatique</b><p>Si Genius a une traduction française du titre, elle s’affiche directement.</p></span>
+        <input type="checkbox" class="switch" data-setting="preferFrench">
+      </label>
+      <label class="row">
+        <span class="row-text"><b>Original et traduction côte à côte</b><p>Sur les écrans assez larges.</p></span>
+        <input type="checkbox" class="switch" data-setting="split">
+      </label>
+    </section>
+
+    <section class="block">
+      <h2>Mémoire</h2>
+      <div class="row">
+        <div class="row-text"><b>Pages Genius associées à des titres</b><p id="cacheCount">…</p></div>
+        <button id="clearCache" class="btn ghost" type="button">Tout oublier</button>
+      </div>
+      <div class="row">
+        <div class="row-text"><b>Tes synchros enregistrées</b><p id="userSyncCount">…</p></div>
+        <button id="clearUserSync" class="btn ghost" type="button">Tout supprimer</button>
+      </div>
+    </section>
+
+    <footer class="foot">
+      Kashi lit les paroles sur genius.com et leurs timecodes sur lrclib.net et music.163.com au moment où tu les affiches, via le serveur du site. Ton compte Spotify, tes synchros et tes réglages restent dans ce navigateur.
+    </footer>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

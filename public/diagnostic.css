@@ -1,0 +1,22 @@
+/* Kashi — page de diagnostic */
+.dg-summary { margin: 22px 0 0; font: 800 clamp(20px, 2.4vw, 26px)/1.25 var(--font); letter-spacing: -0.015em; }
+.dg-intro { margin: 0 0 6px; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.dg-list { list-style: none; margin: 4px 0 8px; padding: 0; }
+.dg-row {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 3px 12px; align-items: start;
+  padding: 12px 0; border-top: 1px solid var(--line);
+}
+.dg-row:first-child { border-top: 0; }
+.dg-ico {
+  width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center;
+  font: 800 12px/1 var(--font);
+}
+.dg-row.ok .dg-ico { background: #fff; color: var(--black); }
+.dg-row.ko .dg-ico { box-shadow: inset 0 0 0 2px #fff; color: #fff; }
+.dg-row.skip .dg-ico { box-shadow: inset 0 0 0 2px var(--ink-3); color: var(--ink-3); }
+.dg-row.wait .dg-ico { box-shadow: inset 0 0 0 2px var(--ink-3); animation: dg-wait 1s ease-in-out infinite; }
+@keyframes dg-wait { 50% { opacity: 0.3; } }
+.dg-label { font: 750 15px/1.3 var(--font); }
+.dg-row.ko .dg-label { text-decoration: underline 2px; text-underline-offset: 3px; }
+.dg-detail { grid-column: 2 / -1; margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.dg-ms { font: 600 12.5px/1.3 var(--font); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }

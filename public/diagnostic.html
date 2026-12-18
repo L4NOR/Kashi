@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://sdk.scdn.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://accounts.spotify.com https://api.spotify.com https://*.spotify.com; font-src 'self'; frame-src 'self' https://sdk.scdn.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Diagnostic de Kashi</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="reglages.css">
+  <link rel="stylesheet" href="diagnostic.css">
+  <script type="module" src="diagnostic.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <canvas id="bgCanvas" class="bg-canvas"></canvas>
+    <div class="bg-light"></div>
+    <div class="bg-grain"></div>
+  </div>
+
+  <main class="wrap">
+    <header class="hero">
+      <a class="wordmark" href="./">Kashi</a>
+      <h1>Diagnostic</h1>
+      <p class="lede">Ce que le site arrive à joindre, en vrai, depuis son serveur et depuis ce navigateur. Si quelque chose coince, copie le rapport et envoie-le.</p>
+      <p id="summary" class="dg-summary" role="status">Vérification en cours…</p>
+      <div class="hero-actions">
+        <button id="rerun" class="btn" type="button">Relancer</button>
+        <button id="copy" class="btn ghost" type="button">Copier le rapport</button>
+        <a class="btn ghost" href="./">Retour aux paroles</a>
+      </div>
+    </header>
+
+    <section class="block">
+      <h2>Serveur du site</h2>
+      <p class="dg-intro">Le relais de Netlify interroge Genius, LRCLIB et NetEase avec un titre connu (Bohemian Rhapsody, Queen). <span id="serverInfo"></span></p>
+      <ul id="server" class="dg-list"></ul>
+    </section>
+
+    <section class="block">
+      <h2>Ce navigateur</h2>
+      <ul id="browser" class="dg-list"></ul>
+    </section>
+
+    <section class="block">
+      <h2>Spotify</h2>
+      <ul id="spotify" class="dg-list"></ul>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

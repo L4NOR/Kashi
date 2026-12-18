@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://sdk.scdn.co https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://i.scdn.co https://*.scdn.co https://*.spotifycdn.com https://*.genius.com https://*.rapgenius.com; connect-src 'self' https://accounts.spotify.com https://api.spotify.com https://*.spotify.com wss://*.spotify.com https://i.scdn.co https://*.scdn.co https://*.spotifycdn.com https://*.genius.com https://*.rapgenius.com; media-src 'self' blob: https://*.scdn.co https://*.spotifycdn.com; font-src 'self'; frame-src 'self' https://sdk.scdn.co https://www.youtube-nocookie.com https://www.youtube.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Kashi</title>
+  <meta name="description" content="Les paroles Genius du titre en cours sur Spotify, synchronisées avec la musique.">
+  <meta name="theme-color" content="#4a5163">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kashi">
+  <meta property="og:title" content="Kashi">
+  <meta property="og:description" content="Les paroles Genius du titre en cours sur Spotify, au rythme de la musique.">
+  <meta property="og:image" content="icons/icon128.png">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="scene.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- Fond animé : pochette vivante + formes + ondes (WebGL), puis lumière et grain (CSS) -->
+  <div class="backdrop" aria-hidden="true">
+    <canvas id="bgCanvas" class="bg-canvas"></canvas>
+    <div class="bg-light"></div>
+    <div class="bg-grain"></div>
+  </div>
+
+  <!-- Clip en arrière-plan (YouTube, sans le son), quand on l'a choisi : son image floutée, puis la vidéo -->
+  <div id="clip" class="clip-bg" aria-hidden="true"><div class="clip-poster"></div><div class="clip-frame"></div></div>
+
+  <!-- Vue Scène : la pochette nette en grand, l'horloge, les paroles en constellation -->
+  <section id="scene" class="scene" aria-label="Scène" hidden>
+    <div class="sc-art" aria-hidden="true">
+      <div class="sc-slide"><canvas width="1" height="1"></canvas><img alt="" decoding="async"></div>
+      <div class="sc-slide"><canvas width="1" height="1"></canvas><img alt="" decoding="async"></div>
+    </div>
+    <div class="sc-shade" aria-hidden="true"></div>
+    <div class="sc-clock" aria-hidden="true"><span class="sc-date"></span><span class="sc-time"></span></div>
+    <p class="sc-part" aria-hidden="true"></p>
+    <svg class="sc-links" aria-hidden="true">
+      <defs><path id="sc-star" d="M0-8C1-1.4 1.4-1 8 0 1.4 1 1 1.4 0 8-1 1.4-1.4 1-8 0-1.4-1-1-1.4 0-8Z"/></defs>
+    </svg>
+    <div class="sc-words" aria-hidden="true"></div>
+    <div class="sc-inter" aria-hidden="true">
+      <i><svg viewBox="-9 -9 18 18"><use href="#sc-star"/></svg></i>
+      <i><svg viewBox="-9 -9 18 18"><use href="#sc-star"/></svg></i>
+      <i><svg viewBox="-9 -9 18 18"><use href="#sc-star"/></svg></i>
+    </div>
+    <div class="sc-note" role="status" hidden></div>
+    <div class="sc-caption" aria-hidden="true"><p class="sc-sub"></p><p class="sc-next"></p></div>
+    <div class="sc-now">
+      <p id="scTitle" class="sc-title"></p>
+      <p id="scArtist" class="sc-artist"></p>
+      <div class="sc-bar" aria-hidden="true"><i id="scBar"></i></div>
+    </div>
+
+    <nav class="sc-pill" aria-label="Lecture et affichage">
+      <button id="scPrev" class="sc-btn" type="button" title="Titre précédent" aria-label="Titre précédent">
+        <svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.2v11.6a.8.8 0 0 1-1.25.66L9.5 12.7a.8.8 0 0 1 0-1.4l8.25-5.76A.8.8 0 0 1 19 6.2z"/><rect x="5" y="5.5" width="3" height="13" rx="1"/></svg>
+      </button>
+      <button id="scPlay" class="sc-btn sc-main" type="button" title="Lecture ou pause (Espace)" aria-label="Lecture ou pause">
+        <svg class="fill i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+        <svg class="fill i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+      </button>
+      <button id="scNext" class="sc-btn" type="button" title="Titre suivant" aria-label="Titre suivant">
+        <svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.2v11.6a.8.8 0 0 0 1.25.66L14.5 12.7a.8.8 0 0 0 0-1.4L6.25 5.54A.8.8 0 0 0 5 6.2z"/><rect x="16" y="5.5" width="3" height="13" rx="1"/></svg>
+      </button>
+      <button id="scHere" class="sc-btn" type="button" title="Écouter dans Kashi (synchro exacte, Spotify Premium)" aria-label="Écouter dans Kashi" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+      </button>
+      <span class="sc-sep" aria-hidden="true"></span>
+      <button id="scClip" class="sc-btn clip-btn" type="button" title="Clip en arrière-plan (V), choisir le clip : Maj + V" aria-label="Clip en arrière-plan" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path class="fill" d="M10.2 9.3v5.4a.5.5 0 0 0 .76.43l4.3-2.7a.5.5 0 0 0 0-.86l-4.3-2.7a.5.5 0 0 0-.76.43z"/></svg>
+      </button>
+      <button id="scList" class="sc-btn" type="button" title="Toutes les paroles (L)" aria-label="Toutes les paroles">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+      </button>
+      <button id="scFull" class="sc-btn" type="button" title="Plein écran (P)" aria-label="Plein écran">
+        <svg class="i-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <svg class="i-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+      </button>
+      <button id="scShare" class="sc-btn" type="button" title="Partager la ligne (image ou clip pour Instagram)" aria-label="Partager la ligne" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>
+      </button>
+      <button id="scTune" class="sc-btn" type="button" title="Réglages de la scène" aria-label="Réglages de la scène" aria-expanded="false" aria-controls="scPanel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+      </button>
+    </nav>
+
+    <div id="scPanel" class="sc-panel" role="dialog" aria-label="Réglages de la scène" hidden>
+      <p class="pn-title">Kashi</p>
+      <div class="pn-row col pn-sync"><span>Synchro des paroles</span>
+        <div class="pn-step">
+          <small>Ce titre</small>
+          <button type="button" data-nudge="title" data-d="-250" title="Les paroles arrivent après le son ( [ )" aria-label="Paroles de ce titre plus tôt">−</button>
+          <output id="pnOffset">+0,00 s</output>
+          <button type="button" data-nudge="title" data-d="250" title="Les paroles arrivent avant le son ( ] )" aria-label="Paroles de ce titre plus tard">+</button>
+        </div>
+        <div class="pn-step">
+          <small id="pnDevice">Cet appareil</small>
+          <button type="button" data-nudge="device" data-d="-50" title="Les paroles arrivent après le son" aria-label="Latence de l’appareil plus courte">−</button>
+          <output id="pnLatency">+0,00 s</output>
+          <button type="button" data-nudge="device" data-d="50" title="Les paroles arrivent avant le son (casque Bluetooth, enceinte…)" aria-label="Latence de l’appareil plus longue">+</button>
+        </div>
+        <small class="pn-hint">Paroles en avance sur le son : +. La latence vaut pour tout ce qui joue sur cet appareil (casque Bluetooth, enceinte, télé).</small>
+      </div>
+      <div class="pn-clip" id="pnClip" hidden>
+        <label class="pn-row sep"><span>Clip en arrière-plan</span><input type="checkbox" class="switch" data-setting="videoBg"></label>
+        <button type="button" class="pn-clipcard" id="pnClipCard" title="Choisir un autre clip">
+          <img id="pnClipThumb" alt="">
+          <span><b id="pnClipTitle">Clip</b><small id="pnClipMeta"></small></span>
+          <em>Changer</em>
+        </button>
+        <div class="pn-row col" id="pnClipLyrics"><span>Paroles pendant le clip</span>
+          <div class="seg" data-setting="clipLyrics">
+            <button type="button" data-v="cinema">Cinéma</button>
+            <button type="button" data-v="scene">Style de la scène</button>
+          </div>
+        </div>
+        <div class="pn-step" id="pnClipShift">
+          <small>Calage du clip</small>
+          <button type="button" data-nudge="clip" data-d="-250" title="Le clip est en avance sur la musique" aria-label="Clip plus tard">−</button>
+          <output id="pnClipVal">+0,00 s</output>
+          <button type="button" data-nudge="clip" data-d="250" title="Le clip est en retard sur la musique" aria-label="Clip plus tôt">+</button>
+        </div>
+        <small class="pn-hint" id="pnClipHint">Le clip officiel (YouTube) joue sans le son, calé sur la musique.</small>
+      </div>
+      <div class="pn-row col"><span>Style des paroles</span>
+        <div class="seg" data-setting="sceneStyle">
+          <button type="button" data-v="constellation">Constellation</button>
+          <button type="button" data-v="clip">Ligne</button>
+          <button type="button" data-v="rain">Pluie</button>
+        </div>
+      </div>
+      <div class="pn-row col"><span>Sous-titres</span>
+        <div class="seg" data-setting="sceneSub">
+          <button type="button" data-v="auto">Auto</button>
+          <button type="button" data-v="translation">Traduction</button>
+          <button type="button" data-v="romaji">Romaji</button>
+          <button type="button" data-v="off">Aucun</button>
+        </div>
+      </div>
+      <label class="pn-row"><span>Ligne suivante en filigrane</span><input type="checkbox" class="switch" data-setting="sceneNext"></label>
+      <label class="pn-row"><span>Nom de la partie</span><input type="checkbox" class="switch" data-setting="scenePart"></label>
+      <label class="pn-row sep"><span>Liseré lumineux</span><input type="checkbox" class="switch" data-setting="edgeGlow"></label>
+      <div class="pn-row col"><span>Animation du liseré</span>
+        <div class="seg" data-setting="edgeAnim">
+          <button type="button" data-v="lyrics">Paroles</button>
+          <button type="button" data-v="sound">Son</button>
+          <button type="button" data-v="idle">Repos</button>
+          <button type="button" data-v="off">Aucune</button>
+        </div>
+        <small class="pn-hint" id="pnSoundHint">Son : le liseré bat au rythme de ce que capte le micro. Rien n’est enregistré ni envoyé.</small>
+      </div>
+      <label class="pn-row col"><span>Épaisseur</span><input type="range" min="1" max="10" step="1" data-setting="edgeWidth"></label>
+      <label class="pn-row col"><span>Lueur</span><input type="range" min="0" max="1" step="0.05" data-setting="edgeGlowAmount"></label>
+      <label class="pn-row"><span>Couleurs perso</span><input type="checkbox" class="switch" data-setting="edgeCustom"></label>
+      <div class="pn-colors" id="pnColors">
+        <label><input type="color" data-setting="edgeColor1"><span>Principale</span></label>
+        <label><input type="color" data-setting="edgeColor2"><span>Secondaire</span></label>
+      </div>
+      <label class="pn-row col sep" id="pnVolume" hidden><span>Volume du lecteur Kashi</span><input type="range" min="0" max="1" step="0.05" data-setting="playerVolume"></label>
+      <label class="pn-row sep"><span>Horloge</span><input type="checkbox" class="switch" data-setting="clock"></label>
+      <label class="pn-row"><span>Garder l’écran allumé</span><input type="checkbox" class="switch" data-setting="keepAwake"></label>
+      <a class="pn-row pn-link" href="reglages.html">Tous les réglages</a>
+    </div>
+  </section>
+
+  <!-- Partager la ligne en cours : image ou clip vertical pour Instagram -->
+  <dialog id="shareDlg" class="share-dlg" aria-labelledby="shTitle">
+    <div class="sh-head">
+      <h2 id="shTitle">Partager la ligne</h2>
+      <button id="shClose" class="sc-btn" type="button" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p class="sh-desc">Format vertical 1080 × 1920, pour une story ou un réel, dans le style de ta scène. Le son de Spotify n’est pas inclus : ajoute la musique dans Instagram.</p>
+    <div class="sh-actions">
+      <button id="shImage" class="btn" type="button">Image</button>
+      <button id="shVideo" class="btn ghost" type="button">Clip vidéo</button>
+    </div>
+    <div id="shPreview" class="sh-preview" hidden></div>
+    <p id="shStatus" class="sh-status" role="status"></p>
+    <div id="shResult" class="sh-actions" hidden>
+      <button id="shShare" class="btn" type="button" hidden>Partager</button>
+      <a id="shDownload" class="btn ghost" href="#" download>Télécharger</a>
+    </div>
+  </dialog>
+
+  <!-- Choix du clip -->
+  <dialog id="clipDlg" class="share-dlg clip-dlg" aria-labelledby="cdTitle">
+    <div class="sh-head">
+      <h2 id="cdTitle">Clip du titre</h2>
+      <button id="cdClose" class="sc-btn" type="button" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p class="sh-desc" id="cdDesc">Clips trouvés sur YouTube pour ce titre. Le choix est retenu pour ce titre.</p>
+    <ul id="cdList" class="cd-list"></ul>
+    <form id="cdForm" class="cd-form" novalidate>
+      <label for="cdUrl">Ou colle un lien YouTube</label>
+      <div class="cd-row">
+        <input id="cdUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" spellcheck="false">
+        <button class="btn" type="submit">Utiliser</button>
+      </div>
+      <p id="cdErr" class="cd-err" role="status"></p>
+    </form>
+    <div class="sh-actions cd-foot">
+      <button id="cdNone" class="btn ghost" type="button">Pas de clip pour ce titre</button>
+      <button id="cdAuto" class="btn ghost" type="button">Choix automatique</button>
+    </div>
+  </dialog>
+
+  <!-- Liseré lumineux autour de l'écran -->
+  <div id="edge" class="edge" aria-hidden="true"><i></i></div>
+
+  <!-- Colonne de la pochette (en haut de l'écran sur les fenêtres étroites) -->
+  <aside class="top" id="top">
+    <div class="top-inner">
+      <div class="cover-wrap">
+        <img id="cover" class="cover" alt="" hidden>
+        <div id="coverPh" class="cover-ph" aria-hidden="true">歌</div>
+      </div>
+
+      <div class="meta">
+        <h1 id="title" class="title">En attente de Spotify…</h1>
+        <p id="artist" class="artist"></p>
+        <p id="sub" class="sub"></p>
+        <p class="status" aria-live="polite">
+          <span id="spotifyChip" class="st-missing" hidden></span>
+          <button id="syncChip" class="st-sync" type="button" hidden aria-haspopup="dialog"></button>
+          <span id="stateChip" class="st-paused" hidden>En pause.</span>
+          <button id="uncertainChip" class="linklike st-uncertain" type="button" hidden>Ce n’est peut-être pas le bon titre.</button>
+        </p>
+        <div class="progress" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
+        <div class="times" aria-hidden="true"><span id="tNow"></span><span id="tDur"></span></div>
+      </div>
+
+      <nav class="toolbar" aria-label="Affichage des paroles">
+        <div id="langTabs" class="tabs" hidden></div>
+        <div class="actions">
+          <button id="btnFollow" class="tool" type="button" aria-pressed="true" title="Changer de titre en même temps que Spotify (F)"><span>Suivre Spotify</span></button>
+          <button id="btnScroll" class="tool" type="button" aria-pressed="true" title="Garder la ligne chantée à l’écran (S)">Défilement</button>
+          <button id="btnSplit" class="tool" type="button" aria-pressed="false" title="Original et traduction côte à côte" hidden>Côte à côte</button>
+          <span class="tool-pair" role="group" aria-label="Taille du texte">
+            <button id="btnSmaller" class="tool" type="button" title="Texte plus petit (−)">A−</button>
+            <button id="btnBigger" class="tool" type="button" title="Texte plus grand (+)">A+</button>
+          </span>
+          <button id="btnPick" class="tool" type="button" title="Choisir une autre page Genius (/)">Autre résultat</button>
+          <button id="btnHere" class="tool icon" type="button" title="Écouter dans Kashi (synchro exacte, Spotify Premium)" aria-label="Écouter dans Kashi" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+          </button>
+          <button id="btnScene" class="tool" type="button" aria-pressed="true" title="Vue scène : la pochette en grand et les paroles mot par mot (L)">Scène</button>
+          <button id="btnClip" class="tool clip-btn" type="button" aria-pressed="false" title="Clip en arrière-plan (V)" hidden>Clip</button>
+          <button id="btnClipPick" class="tool" type="button" title="Choisir le clip (Maj + V)" hidden>Clips…</button>
+          <button id="btnAnim" class="tool" type="button" aria-pressed="true" title="Fond animé (A)">Animations</button>
+          <button id="btnFull" class="tool icon" type="button" title="Plein écran (P)" aria-label="Plein écran" aria-pressed="false">
+            <svg class="i-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            <svg class="i-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+          </button>
+          <button id="btnReload" class="tool icon" type="button" title="Recharger les paroles" aria-label="Recharger les paroles">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+          </button>
+          <a id="btnGenius" class="tool icon" href="https://genius.com" target="_blank" rel="noopener" title="Ouvrir la page sur Genius" aria-label="Ouvrir la page sur Genius">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+          </a>
+          <a id="btnSettings" class="tool icon" href="reglages.html" title="Réglages" aria-label="Réglages">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+          </a>
+        </div>
+      </nav>
+    </div>
+    <button id="btnTools" class="tool icon tools-toggle" type="button" aria-expanded="false" aria-controls="top" title="Afficher les boutons" aria-label="Afficher les boutons">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+    </button>
+  </aside>
+
+  <main id="main" class="main">
+    <section id="view" class="view" aria-live="polite"></section>
+
+    <footer id="foot" class="foot" hidden>
+      <span>Paroles <a id="geniusLink" href="https://genius.com" target="_blank" rel="noopener">Genius</a>, <span id="matchInfo"></span>.</span>
+      <span id="timingInfo" hidden>Timecodes <a id="timingLink" href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>.</span>
+      <button id="footPick" class="linklike" type="button">Changer de page Genius</button>
+    </footer>
+  </main>
+
+  <button id="resumeBtn" class="resume" type="button" hidden>Revenir à la ligne chantée</button>
+
+  <div id="syncPop" class="sync-pop" role="dialog" aria-label="Synchronisation" hidden>
+    <label class="sp-head">
+      <span>Animer la ligne chantée</span>
+      <input id="karaokeToggle" class="switch" type="checkbox">
+    </label>
+    <p id="syncDesc" class="sp-desc"></p>
+    <div id="offsetRow" class="sp-row">
+      <span>Décalage du titre</span>
+      <div class="sp-ctrl">
+        <button id="offMinus" type="button" title="L’animation est en retard ( [ )">−0,25 s</button>
+        <output id="offVal">+0,00 s</output>
+        <button id="offPlus" type="button" title="L’animation est en avance ( ] )">+0,25 s</button>
+      </div>
+    </div>
+    <div id="latencyRow" class="sp-row">
+      <span>Latence de <b id="latDev">l’appareil</b></span>
+      <div class="sp-ctrl">
+        <button id="latMinus" type="button" title="L’animation est en retard sur le son">−0,05 s</button>
+        <output id="latVal">+0,00 s</output>
+        <button id="latPlus" type="button" title="L’animation est en avance sur le son (casque Bluetooth, enceinte…)">+0,05 s</button>
+      </div>
+    </div>
+    <div id="anchorRow" class="sp-row">
+      <span id="anchorInfo"></span>
+      <button id="anchorsClear" class="linklike" type="button">Effacer</button>
+    </div>
+    <div class="sp-actions">
+      <button id="recStart" class="btn small" type="button">Synchroniser moi-même</button>
+      <button id="userClear" class="linklike" type="button" hidden>Supprimer ma synchro</button>
+    </div>
+    <p class="sp-hint"><kbd>[</kbd> <kbd>]</kbd> décalage, <kbd>R</kbd> synchroniser, <kbd>S</kbd> défilement, <kbd>F</kbd> épingler, <kbd>A</kbd> fond animé, <kbd>P</kbd> plein écran, <kbd>L</kbd> scène ou liste, <kbd>V</kbd> clip, <kbd>Maj</kbd> + <kbd>V</kbd> choisir le clip.</p>
+  </div>
+
+  <div id="recBar" class="rec-bar" role="region" aria-label="Enregistrement de la synchro" hidden>
+    <span class="rec-title"><span class="rec-dot" aria-hidden="true"></span>Synchro en cours</span>
+    <span class="rec-help">Appuie sur <kbd>Espace</kbd> quand chaque ligne commence. Clique sur une ligne pour reprendre à partir d’elle.</span>
+    <span id="recCount" class="rec-count">1 / 1</span>
+    <button id="recUndo" class="tool" type="button" title="Annuler la dernière (⌫)">Annuler</button>
+    <button id="recDone" class="btn small" type="button" title="Terminer et enregistrer (Échap)">Terminer</button>
+    <button id="recCancel" class="tool icon" type="button" title="Abandonner sans enregistrer" aria-label="Abandonner sans enregistrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+
+  <dialog id="picker" class="picker">
+    <form id="pickerForm" class="picker-head" method="dialog">
+      <p id="pickerNote" class="picker-note"></p>
+      <div class="picker-search">
+        <input id="pickerInput" type="search" placeholder="Titre et artiste" autocomplete="off" spellcheck="false">
+        <button class="btn" type="submit" value="search">Rechercher</button>
+      </div>
+    </form>
+    <ul id="pickerList" class="cand-list"></ul>
+    <div class="picker-foot">
+      <span class="hint">Ton choix est mémorisé pour ce titre.</span>
+      <button id="pickerClose" class="btn ghost small" type="button">Fermer</button>
+    </div>
+  </dialog>
+
+  <button id="updateBtn" class="update-pill" type="button" hidden>Nouvelle version de Kashi · Recharger</button>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
