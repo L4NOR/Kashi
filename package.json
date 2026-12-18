@@ -1,0 +1,13 @@
+{
+  "name": "kashi-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kashi : les paroles Genius du titre en cours sur Spotify, synchronisées, dans un site web.",
+  "type": "module",
+  "scripts": {
+    "dev": "node server/dev.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
