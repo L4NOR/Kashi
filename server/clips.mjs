@@ -313,7 +313,16 @@ export async function findClips(track, env) {
   let counterpart = null;
   if (song) {
     try {
-      const next = await ytm(env, 'next', { videoId: song.id, isAudioOnly: true, enablePersistentPlaylistPanel: true, tunerSettingValue: 'AUTOMIX_SETTING_NORMAL' });
+      // même requête que l'appli YouTube Music quand on lance un titre : sa radio (RDAMVM…) et la précision
+      // « c'est la version titre » ; sans elles, la file peut revenir sans le lien vers le clip
+      const next = await ytm(env, 'next', {
+        videoId: song.id,
+        playlistId: `RDAMVM${song.id}`,
+        isAudioOnly: true,
+        enablePersistentPlaylistPanel: true,
+        tunerSettingValue: 'AUTOMIX_SETTING_NORMAL',
+        watchEndpointMusicSupportedConfigs: { watchEndpointMusicConfig: { hasPersistentPlaylistPanel: true, musicVideoType: 'MUSIC_VIDEO_TYPE_ATV' } },
+      });
       counterpart = findCounterpart(next, song.id);
     } catch (e) {
       if (e instanceof Busy && !busy) throw e;

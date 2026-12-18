@@ -203,7 +203,9 @@ async function spotifyChecks() {
     if (!scopes.includes('user-read-private')) return { ok: null, detail: `Inconnu : ${reconnect.toLowerCase()}` };
     const p = await spotify.getProfile();
     if (p.product === 'premium') return { ok: true, detail: `Premium${p.name ? ` (${p.name})` : ''} : commandes et lecteur intégré disponibles.` };
-    return { ok: false, detail: `Compte ${p.product || 'inconnu'} : les commandes et le lecteur intégré demandent Spotify Premium. Les paroles marchent quand même.` };
+    // Spotify ne donne pas toujours le type d'abonnement aux apps en mode développement
+    if (!p.product) return { ok: null, detail: 'Spotify ne dit pas le type d’abonnement à cette app. Si tu es Premium, le lecteur intégré (haut-parleur) et les commandes marcheront ; sinon, les paroles marchent quand même.' };
+    return { ok: false, detail: `Compte ${p.product} : les commandes et le lecteur intégré demandent Spotify Premium. Les paroles marchent quand même.` };
   });
 }
 
