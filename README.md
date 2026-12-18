@@ -45,9 +45,9 @@ npx netlify-cli deploy --prod
 
 Il faut Node.js 20 ou plus récent.
 
-### Facultatif mais conseillé : le jeton Genius
+### Indispensable en pratique : le jeton Genius
 
-Quand beaucoup de monde passe par les mêmes serveurs que Netlify, le site de Genius finit par répondre « trop de requêtes ». Avec un **jeton gratuit de l'API officielle de Genius**, la recherche et la fiche des titres passent par `api.genius.com`, qui compte les requêtes par jeton et non par serveur : beaucoup moins de blocages.
+Le site de Genius bloque souvent les serveurs de Netlify (la page Diagnostic affiche alors « Genius refuse le serveur (403) ») : sans jeton, aucun titre n'est trouvé sur Genius et les paroles viennent seulement de LRCLIB ou NetEase. Avec un **jeton gratuit de l'API officielle de Genius**, la recherche et la fiche des titres passent par `api.genius.com`, qui compte les requêtes par jeton et non par serveur ; les paroles elles-mêmes sont alors lues par le lecteur Genius de ton navigateur.
 
 1. Va sur [genius.com/api-clients](https://genius.com/api-clients) (crée un compte Genius si besoin), clique sur **New API Client**. Nom libre ; dans **App Website URL**, l'adresse de ton site.
 2. Sur la fiche du client, clique sur **Generate Access Token** et copie le jeton.

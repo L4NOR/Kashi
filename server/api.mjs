@@ -331,10 +331,35 @@ async function runDiagnostic(env) {
   const q = `${DIAG_SONG.title} ${DIAG_SONG.artist}`;
   let song = null;
 
+  // API officielle (jeton) : testée d'abord, car elle prend le relais du site de Genius pour la recherche
+  let officialSong = null;
+  const official = env?.GENIUS_ACCESS_TOKEN
+    ? check('genius_api', 'Genius : API officielle (jeton)', async () => {
+        const base = (env?.KASHI_UPSTREAM_GENIUSAPI || GENIUS_API).replace(/\/+$/, '');
+        const res = await fetch(`${base}/search?q=${encodeURIComponent(q)}&per_page=5`, {
+          headers: { Authorization: `Bearer ${env.GENIUS_ACCESS_TOKEN}`, Accept: 'application/json', 'User-Agent': 'Kashi (site web)' },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (res.status === 401) return { ok: false, status: 401, detail: 'Jeton GENIUS_ACCESS_TOKEN refusé : vérifie-le sur genius.com/api-clients (bouton « Generate Access Token »).' };
+        if (!res.ok) return { ok: false, status: res.status, detail: `Réponse ${res.status}. Le site public de Genius prend le relais.` };
+        const hit = ((await res.json())?.response?.hits || []).find((h) => (h.type || h.index) === 'song' && h.result?.url);
+        if (!hit) return { ok: false, status: 200, detail: 'Jeton accepté, mais aucun résultat pour le titre de test.' };
+        officialSong = { id: hit.result.id, url: hit.result.url, title: hit.result.full_title || hit.result.title };
+        return { ok: true, status: 200, detail: `Jeton accepté : recherche et fiches des titres par l’API officielle (« ${officialSong.title} » trouvé).` };
+      })
+    : Promise.resolve(
+        skipped('genius_api', 'Genius : API officielle (jeton)', 'Conseillé : Genius bloque souvent les serveurs de Netlify. Avec un jeton GENIUS_ACCESS_TOKEN, la recherche passe par l’API officielle (voir le README).'),
+      );
+
   const genius = (async () => {
+    await official;
     const search = await check('genius_search', 'Genius : recherche', async () => {
       const r = await probe('genius', `/api/search/multi?per_page=5&q=${encodeURIComponent(q)}`, env);
-      if (r.blocked) return { ok: false, status: r.status, detail: `Genius refuse le serveur (${r.status}). Les paroles passeront par ton navigateur (lecteur Genius) ou par LRCLIB.` };
+      if (r.blocked && officialSong) {
+        song = officialSong;
+        return { ok: true, status: r.status, detail: `Le site de Genius refuse le serveur (${r.status}), mais l’API officielle trouve les titres : rien à faire.` };
+      }
+      if (r.blocked) return { ok: false, status: r.status, detail: `Genius refuse le serveur (${r.status}) : sans jeton GENIUS_ACCESS_TOKEN, les titres ne sont pas trouvés sur Genius et les paroles viennent de LRCLIB ou NetEase.` };
       if (r.status !== 200) return { ok: false, status: r.status, detail: `Réponse ${r.status}.` };
       const json = JSON.parse(r.text);
       const hits = [...(json?.response?.sections || []).flatMap((s) => s.hits || []), ...(json?.response?.hits || [])];
@@ -348,6 +373,8 @@ async function runDiagnostic(env) {
     }
     const [details, page] = await Promise.all([
       check('genius_song', 'Genius : fiche du titre', async () => {
+        const viaApi = await viaOfficialApi(`/api/songs/${song.id}`, new URLSearchParams({ text_format: 'plain' }), { kind: 'json', ttl: 60 }, env);
+        if (viaApi) return { ok: true, status: 200, detail: 'Album, date, traductions et clip disponibles (API officielle).' };
         const r = await probe('genius', `/api/songs/${song.id}?text_format=plain`, env);
         if (r.blocked) return { ok: false, status: r.status, detail: `Genius refuse le serveur (${r.status}).` };
         const ok = r.status === 200 && !!JSON.parse(r.text)?.response?.song;
@@ -370,19 +397,6 @@ async function runDiagnostic(env) {
     ]);
     return [search, details, page];
   })();
-
-  const official = env?.GENIUS_ACCESS_TOKEN
-    ? check('genius_api', 'Genius : API officielle (jeton)', async () => {
-        const base = (env?.KASHI_UPSTREAM_GENIUSAPI || GENIUS_API).replace(/\/+$/, '');
-        const res = await fetch(`${base}/search?q=${encodeURIComponent(q)}&per_page=1`, {
-          headers: { Authorization: `Bearer ${env.GENIUS_ACCESS_TOKEN}`, Accept: 'application/json' },
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        if (res.status === 401) return { ok: false, status: 401, detail: 'Jeton GENIUS_ACCESS_TOKEN refusé : vérifie-le sur genius.com/api-clients.' };
-        if (!res.ok) return { ok: false, status: res.status, detail: `Réponse ${res.status}. Le site public de Genius prend le relais.` };
-        return { ok: true, status: 200, detail: 'Recherche et fiches des titres par l’API officielle : moins de blocages.' };
-      })
-    : Promise.resolve(skipped('genius_api', 'Genius : API officielle (jeton)', 'Facultatif : ajoute GENIUS_ACCESS_TOKEN dans Netlify pour que la recherche ne soit plus bloquée par « trop de requêtes » (voir le README).'));
 
   const lrclib = check('lrclib', 'LRCLIB : timecodes', async () => {
     const r = await probe('lrclib', `/api/search?track_name=${encodeURIComponent(DIAG_SONG.title)}&artist_name=${encodeURIComponent(DIAG_SONG.artist)}`, env);
@@ -417,16 +431,22 @@ async function runDiagnostic(env) {
     const r = await findClips({ title: DIAG_SONG.title, artist: DIAG_SONG.artist, duration: 354000 }, env);
     const c = r.clips[0];
     if (!c) return { ok: false, status: 200, detail: 'Aucun clip trouvé. YouTube Music a peut-être changé ; le clip indiqué par Genius reste proposé.' };
-    const how = c.match === 'map' ? 'calage exact par YouTube Music' : c.match === 'length' ? 'même durée que le titre' : 'calage approximatif';
-    return { ok: true, status: 200, detail: `Clip trouvé : « ${c.title} » (${how}), ${r.clips.length} au choix.` };
+    const how =
+      c.match === 'map'
+        ? 'calé passage par passage grâce à la carte de YouTube Music'
+        : c.source === 'ytm'
+          ? `relié au titre par YouTube Music, mais sans carte des passages : ${c.match === 'length' ? 'même durée, départ à 0' : 'calage approximatif'}`
+          : `trouvé par la recherche : ${c.match === 'length' ? 'même durée, départ à 0' : 'calage approximatif'}`;
+    const songNote = r.song ? '' : ' Version « titre » introuvable sur YouTube Music.';
+    return { ok: true, status: 200, detail: `Clip « ${c.title} » ${how}. ${r.clips.length} au choix.${songNote}` };
   });
 
-  const [g, o, l, n, y] = await Promise.all([genius, official, lrclib, netease, youtube]);
+  const [o, g, l, n, y] = await Promise.all([official, genius, lrclib, netease, youtube]);
   return {
     at: new Date().toISOString(),
     server: { region: env?.AWS_REGION || env?.NETLIFY_REGION || 'local', node: globalThis.process?.version || '?' },
     song: song ? { id: song.id, url: song.url } : null,
-    checks: [...g, o, l, ...n, y],
+    checks: [o, ...g, l, ...n, y],
   };
 }
 
