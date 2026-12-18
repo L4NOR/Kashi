@@ -391,7 +391,8 @@ export async function clipRoute(url, env, { json }) {
     return json(400, { error: 'params', message: 'Titre et artiste attendus.' });
   }
   for (const k of url.searchParams.keys()) {
-    if (!['title', 'artist', 'duration'].includes(k)) return json(400, { error: 'params', message: `Paramètre inconnu : ${k}.` });
+    // v : version de la recherche (le site la change quand la recherche s'améliore : les anciens résultats gardés en cache ne servent plus)
+    if (!['title', 'artist', 'duration', 'v'].includes(k)) return json(400, { error: 'params', message: `Paramètre inconnu : ${k}.` });
   }
   try {
     const body = await findClips({ title, artist, duration }, env);

@@ -1,9 +1,12 @@
 // Kashi — clips d'un titre (trouvés sur YouTube par le relais, ou indiqués par Genius) et calage :
 // à quel instant du clip correspond l'instant entendu de la chanson.
 
+// à changer quand la recherche du relais s'améliore : les résultats déjà gardés (navigateur, CDN) sont ignorés
+const SEARCH_VERSION = '2';
+
 /** Clips proposés pour un titre Spotify : [{ id, title, channel, duration, official, map, start, match, … }]. */
 export async function findClips(track, { signal } = {}) {
-  const p = new URLSearchParams({ title: track.title, artist: track.artist });
+  const p = new URLSearchParams({ title: track.title, artist: track.artist, v: SEARCH_VERSION });
   if (track.durationMs) p.set('duration', String(Math.round(track.durationMs)));
   const res = await fetch(`/api/clip?${p}`, { signal });
   if (res.status === 429) {
